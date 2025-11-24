@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>3-Card Product Gallery — Demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E⭐%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg: #f7f7fb;
+    --card-bg: #ffffff;
+    --text: #0f1724;
+    --muted: #6b7280;
+    --accent: #7c3aed;
+    --accent-2: #06b6d4;
+    --shadow: 0 6px 18px rgba(16,24,40,0.08);
+    --glass: rgba(255,255,255,0.6);
+    --radius: 14px;
+    --gap: 1.25rem;
+    --max-width: 1100px;
+  }
+
+  [data-theme="dark"]{
+    --bg: #071028;
+    --card-bg: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    --text: #e6eef6;
+    --muted: #9aa8bd;
+    --accent: #9b7bff;
+    --accent-2: #2dd4bf;
+    --shadow: 0 8px 30px rgba(2,6,23,0.6);
+    --glass: rgba(255,255,255,0.03);
+  }
+
+  /* Reset-ish */
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: linear-gradient(180deg,var(--bg), rgba(0,0,0,0) 60%);
+    color:var(--text);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding: clamp(1rem, 3vw, 3rem);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:var(--max-width);
+    margin:0 auto;
+  }
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:1rem;
+    margin-bottom: clamp(1rem, 3vw, 2.5rem);
+  }
+
+  h1{
+    margin:0;
+    font-size:clamp(1rem, 2.2vw, 1.5rem);
+    letter-spacing:-0.01em;
+  }
+
+  p.lead{
+    margin:0;
+    color:var(--muted);
+    font-size:0.95rem;
+  }
+
+  /* Theme toggle */
+  .controls{
+    display:flex;
+    align-items:center;
+    gap:0.75rem;
+  }
+
+  .theme-toggle{
+    --size:44px;
+    width:var(--size);
+    height:var(--size);
+    border-radius:10px;
+    border:1px solid rgba(0,0,0,0.06);
+    background:var(--glass);
+    display:inline-grid;
+    place-items:center;
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    transition:transform .18s ease, background .18s ease;
+  }
+  .theme-toggle:active{transform:scale(.98)}
+  .theme-toggle svg{width:20px;height:20px;display:block}
+
+  /* Gallery grid */
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap:var(--gap);
+    align-items:start;
+  }
+
+  /* Card */
+  .card{
+    background:var(--card-bg);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    overflow:hidden;
+    position:relative;
+    transition:transform .35s cubic-bezier(.2,.9,.2,1), box-shadow .35s ease;
+    transform-origin:center;
+    display:flex;
+    flex-direction:column;
+    min-height:360px;
+    border:1px solid rgba(0,0,0,0.03);
+  }
+
+  /* Hover / focus effects */
+  .card:focus-within,
+  .card:hover{
+    transform:translateY(-10px) scale(1.01);
+    box-shadow: 0 18px 50px rgba(2,6,23,0.15);
+  }
+
+  /* Image area */
+  .card-media{
+    position:relative;
+    height:190px;
+    overflow:hidden;
+    background:linear-gradient(135deg,var(--accent), var(--accent-2));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .card-media img{
+    width:110%;
+    height:110%;
+    object-fit:cover;
+    transform:scale(1);
+    transition:transform .9s cubic-bezier(.2,.9,.2,1);
+    will-change:transform;
+    filter:contrast(.98) saturate(1.02);
+  }
+  .card:hover .card-media img,
+  .card:focus-within .card-media img{
+    transform:scale(1.06) rotate(-0.5deg);
+  }
+
+  .badge{
+    position:absolute;
+    top:12px;
+    left:12px;
+    background:rgba(0,0,0,0.12);
+    color:white;
+    padding:.35rem .5rem;
+    border-radius:999px;
+    font-size:.8rem;
+    backdrop-filter: blur(6px);
+  }
+
+  /* card content */
+  .card-body{
+    padding:1.1rem;
+    display:flex;
+    flex-direction:column;
+    gap:.6rem;
+    flex:1;
+  }
+
+  .title{
+    font-weight:600;
+    margin:0;
+    font-size:1.02rem;
+  }
+  .desc{
+    margin:0;
+    color:var(--muted);
+    font-size:.95rem;
+    line-height:1.4;
+  }
+
+  .meta{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:.5rem;
+    margin-top:auto;
+  }
+  .price{
+    font-weight:700;
+    font-size:1.05rem;
+  }
+
+  .cta{
+    display:inline-flex;
+    align-items:center;
+    gap:.5rem;
+    padding:.55rem .75rem;
+    border-radius:10px;
+    background:linear-gradient(90deg,var(--accent), var(--accent-2));
+    color:white;
+    text-decoration:none;
+    border:none;
+    cursor:pointer;
+    font-weight:600;
+    transition:transform .15s ease, box-shadow .15s ease, opacity .12s;
+    box-shadow: 0 8px 20px rgba(124,58,237,0.18);
+  }
+  .cta:active{transform:translateY(1px)}
+  .cta:focus{outline:3px solid rgba(124,58,237,0.18); outline-offset:3px}
+
+  /* hover reveal overlay / details */
+  .card-overlay{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    padding:1rem;
+    transition:opacity .35s ease, transform .35s ease;
+    opacity:0;
+    transform:translateY(8px);
+  }
+  .card:hover .card-overlay,
+  .card:focus-within .card-overlay{
+    opacity:1;
+    transform:translateY(0);
+    pointer-events:auto;
+  }
+
+  .overlay-inner{
+    display:flex;
+    gap:.5rem;
+    width:100%;
+    justify-content:space-between;
+    align-items:center;
+    background:linear-gradient(180deg, rgba(0,0,0,0.08), rgba(0,0,0,0.12));
+    padding:.6rem;
+    border-radius:10px;
+    backdrop-filter: blur(6px);
+  }
+
+  /* small details */
+  .rating{color:var(--muted); font-size:.95rem}
+  .tag{padding:.25rem .45rem; border-radius:999px; background:rgba(0,0,0,0.06); color:var(--muted); font-size:.85rem}
+
+  /* fade-in animation */
+  .fade-wrap{opacity:0; transform:translateY(18px) scale(.995); transition:opacity .65s ease, transform .65s cubic-bezier(.2,.9,.2,1)}
+  .fade-wrap.visible{opacity:1; transform:none}
+
+  /* responsive tweaks */
+  @media (max-width:520px){
+    .card-media{height:150px}
+    body{padding:1rem}
+  }
+
+  /* focus + reduced motion */
+  @media (prefers-reduced-motion: reduce){
+    .card, .card-media img, .fade-wrap{transition:none !important; animation:none !important}
+  }
+
+  /* tiny util */
+  .muted{color:var(--muted); font-size:.9rem}
+  .center{display:flex;align-items:center;gap:.5rem}
+
+</style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <header>
+      <div>
+        <h1>Product Gallery</h1>
+        <p class="lead muted">A small 3-card gallery with hover effects, theme toggle, and fade-in animations.</p>
+      </div>
+
+      <div class="controls" role="region" aria-label="controls">
+        <div class="center muted" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="muted" style="font-size:.95rem">Theme</span>
+        </div>
+
+        <button id="themeToggle" class="theme-toggle" aria-pressed="false" aria-label="Toggle light or dark theme" title="Toggle theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <!-- sun icon (will be swapped by JS if dark) -->
+            <path d="M12 3v2M12 19v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42M16 12a4 4 0 11-8 0 4 4 0 018 0z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="grid" aria-label="Products">
+        <!-- Card 1 -->
+        <article class="card fade-wrap" tabindex="0" aria-labelledby="p1-title" aria-describedby="p1-desc">
+          <div class="card-media" aria-hidden="true">
+            <span class="badge">Bestseller</span>
+            <img alt="Stylish headphones product image" src="https://images.unsplash.com/photo-1518444026175-79b1a7f6c9b2?q=80&w=1600&auto=format&fit=crop&s=6b03c8a4e7b1d9d804c1c6f8b1452e2a">
+          </div>
+          <div class="card-body">
+            <h2 id="p1-title" class="title">Aurora Wireless Headphones</h2>
+            <p id="p1-desc" class="desc">Comfortable over-ear headphones with active noise cancellation and up to 30 hours battery life.</p>
+            <div class="meta">
+              <div>
+                <div class="price">$129</div>
+                <div class="muted">Free shipping</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.5rem">
+                <div class="rating">⭐ 4.7</div>
+                <div class="tag">Audio</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-overlay" aria-hidden="true">
+            <div class="overlay-inner" style="width:100%;">
+              <div class="left">
+                <div class="muted">Limited offer</div>
+                <div style="font-weight:700">Save 15%</div>
+              </div>
+              <div>
+                <button class="cta" onclick="addToCart('Aurora Wireless Headphones',129)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Add
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 2 -->
+        <article class="card fade-wrap" tabindex="0" aria-labelledby="p2-title" aria-describedby="p2-desc">
+          <div class="card-media" aria-hidden="true">
+            <span class="badge">New</span>
+            <img alt="Smartwatch product image" src="https://images.unsplash.com/photo-1522312346375-d1a52e2b99b3?q=80&w=1600&auto=format&fit=crop&s=6f5f2e53b4d7a3a1b5c2c4a2e3d1a7b8">
+          </div>
+          <div class="card-body">
+            <h2 id="p2-title" class="title">Lumen Smartwatch</h2>
+            <p id="p2-desc" class="desc">Track your health and workouts with an AMOLED display and built-in GPS.</p>
+            <div class="meta">
+              <div>
+                <div class="price">$199</div>
+                <div class="muted">2-year warranty</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.5rem">
+                <div class="rating">⭐ 4.5</div>
+                <div class="tag">Wearables</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-overlay" aria-hidden="true">
+            <div class="overlay-inner" style="width:100%;">
+              <div class="left">
+                <div class="muted">Preorder</div>
+                <div style="font-weight:700">Ships in 2 weeks</div>
+              </div>
+              <div>
+                <button class="cta" onclick="addToCart('Lumen Smartwatch',199)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Add
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="card fade-wrap" tabindex="0" aria-labelledby="p3-title" aria-describedby="p3-desc">
+          <div class="card-media" aria-hidden="true">
+            <span class="badge">Eco</span>
+            <img alt="Coffee maker product image" src="https://images.unsplash.com/photo-1508739773434-c26b3d09e071?q=80&w=1600&auto=format&fit=crop&s=5d7bf5e8d2a0e2b9f4b8c3f1a2f0d0c2">
+          </div>
+          <div class="card-body">
+            <h2 id="p3-title" class="title">Brewster Compact Coffee Maker</h2>
+            <p id="p3-desc" class="desc">A compact, energy-efficient coffee maker with reusable filter and app timer.</p>
+            <div class="meta">
+              <div>
+                <div class="price">$89</div>
+                <div class="muted">Energy star</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.5rem">
+                <div class="rating">⭐ 4.6</div>
+                <div class="tag">Home</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-overlay" aria-hidden="true">
+            <div class="overlay-inner" style="width:100%;">
+              <div class="left">
+                <div class="muted">Bundle</div>
+                <div style="font-weight:700">Includes 2 filters</div>
+              </div>
+              <div>
+                <button class="cta" onclick="addToCart('Brewster Coffee Maker',89)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 3h2l.4 2M7 13h10l4-8H5.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Add
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </section>
+    </main>
+  </div>
+
+<script>
+  // --- Theme toggle with persistence ---
+  (function(){
+    const root = document.documentElement;
+    const btn = document.getElementById('themeToggle');
+    const icon = document.getElementById('themeIcon');
+    const KEY = 'demo_theme';
+
+    const icons = {
+      light: `<path d="M12 3v2M12 19v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42M16 12a4 4 0 11-8 0 4 4 0 018 0z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`,
+      dark: `<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`
+    };
+
+    function applyTheme(t){
+      root.setAttribute('data-theme', t);
+      btn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+      icon.innerHTML = t === 'dark' ? icons.dark : icons.light;
+    }
+
+    function initial(){
+      // 1. explicit previous choice
+      let stored = null;
+      try { stored = localStorage.getItem(KEY); } catch(e){}
+      if(stored){
+        applyTheme(stored);
+        return;
+      }
+
+      // 2. Respect user OS preference
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(prefersDark ? 'dark' : 'light');
+    }
+
+    btn.addEventListener('click', () => {
+      const current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      applyTheme(next);
+      try { localStorage.setItem(KEY, next); } catch(e){}
+    });
+
+    initial();
+  })();
+
+  // --- Fade-in with IntersectionObserver ---
+  (function(){
+    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(prefersReduced) {
+      // reveal everything immediately
+      document.querySelectorAll('.fade-wrap').forEach(el => el.classList.add('visible'));
+      return;
+    }
+
+    const items = document.querySelectorAll('.fade-wrap');
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if(entry.isIntersecting){
+          entry.target.classList.add('visible');
+          obs.unobserve(entry.target);
+        }
+      });
+    }, {threshold: 0.12});
+
+    items.forEach(i => obs.observe(i));
+  })();
+
+  // --- Basic "Add to cart" demo function (non-blocking) ---
+  function addToCart(name, price){
+    // For demo: show a simple accessible alert (aria-live)
+    if(!document.getElementById('sr-alert')){
+      const sr = document.createElement('div');
+      sr.id = 'sr-alert';
+      sr.setAttribute('aria-live','polite');
+      sr.style.position='absolute';
+      sr.style.left='-9999px';
+      document.body.appendChild(sr);
+    }
+    const sr = document.getElementById('sr-alert');
+    sr.textContent = `${name} added to cart — $${price}.`;
+    // small visual confirmation (temporary)
+    const btn = event?.currentTarget;
+    if(btn){
+      btn.textContent = 'Added';
+      btn.disabled = true;
+      setTimeout(()=>{ btn.textContent = 'Add'; btn.disabled = false; }, 1400);
+    }
+  }
+
+  // --- keyboard: allow Enter on the entire card to trigger first CTA ---
+  (function(){
+    document.querySelectorAll('.card').forEach(card => {
+      card.addEventListener('keydown', (e) => {
+        if(e.key === 'Enter' || e.key === ' '){
+          // find first actionable button inside
+          const btn = card.querySelector('.cta');
+          if(btn){
+            e.preventDefault();
+            btn.click();
+          }
+        }
+      });
+    });
+  })();
+</script>
+</body>
+</html>
